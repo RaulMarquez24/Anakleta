@@ -1,5 +1,5 @@
 import { createServerClient } from "@/lib/supabase/server";
-import { sendClanMessage, getDefaultChannelId } from "@/lib/discord";
+import { sendClanMessageDetailed, getDefaultChannelId } from "@/lib/discord";
 import type { WarView } from "@/lib/war";
 
 function timeLeft(iso: string | null): string | null {
@@ -62,11 +62,11 @@ export async function sendPendingWarNotice(
       error: "No hay canal de avisos de guerra configurado (Discord → Ajustes → «Avisos de guerra»).",
     };
   }
-  const sent = await sendClanMessage(content, { users: mentionIds }, channelId);
+  const r = await sendClanMessageDetailed(content, { users: mentionIds }, channelId);
   return {
-    sent,
+    sent: r.ok,
     pinged: mentionIds.length,
     unlinked: war.pending.length - mentionIds.length,
-    error: sent ? undefined : "El bot no pudo publicar: revisa su token y que tenga permiso en ese canal.",
+    error: r.ok ? undefined : `No se pudo publicar en el canal ${channelId}: ${r.error}`,
   };
 }

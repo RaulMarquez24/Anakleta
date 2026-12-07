@@ -117,22 +117,40 @@ export async function getDefaultChannelId(): Promise<string | null> {
   }
 }
 
-// Publica un mensaje en un canal (channelId; si no, el por defecto/env),
-// etiquetando de verdad (allowed_mentions) a usuarios/roles (o @everyone/@here).
-export async function sendClanMessage(
+export interface SendResult {
+  ok: boolean;
+  status?: number; // HTTP de Discord si respondió
+  error?: string; // motivo legible (en español cuando se reconoce)
+}
+
+// Traduce el fallo de Discord a algo que un humano entienda.
+function explainSend(status: number | undefined, raw: string): string {
+  const m = raw.toLowerCase();
+  if (status === 404 || m.includes("unknown channel"))
+    return "el canal no existe (el id guardado es incorrecto o se borró).";
+  if (m.includes("missing access") || (status === 403 && m.includes("access")))
+    return "el bot no tiene acceso a ese canal (hay que añadirlo al canal).";
+  if (status === 403 || m.includes("missing permissions"))
+    return "el bot no tiene permiso para escribir en ese canal.";
+  if (status === 401 || m.includes("unauthorized"))
+    return "el token del bot no es válido.";
+  if (status === 429 || m.includes("rate limit")) return "límite de peticiones de Discord; prueba en un momento.";
+  return raw ? `${raw}${status ? ` (HTTP ${status})` : ""}` : `error HTTP ${status ?? "?"}`;
+}
+
+// Publica un mensaje y devuelve el detalle del fallo (motivo real de Discord).
+export async function sendClanMessageDetailed(
   content: string,
   opts: { users?: string[]; roles?: string[]; everyone?: boolean } = {},
   channelId?: string | null,
-): Promise<boolean> {
+): Promise<SendResult> {
   const ch = channelId || CHANNEL;
-  if (!TOKEN || !ch) return false;
+  if (!TOKEN) return { ok: false, error: "falta el token del bot en el servidor (DISCORD_BOT_TOKEN)." };
+  if (!ch) return { ok: false, error: "no se indicó ningún canal." };
   try {
     const res = await fetch(`${API}/channels/${ch}/messages`, {
       method: "POST",
-      headers: {
-        Authorization: `Bot ${TOKEN}`,
-        "Content-Type": "application/json",
-      },
+      headers: { Authorization: `Bot ${TOKEN}`, "Content-Type": "application/json" },
       cache: "no-store",
       body: JSON.stringify({
         content,
@@ -143,10 +161,28 @@ export async function sendClanMessage(
         },
       }),
     });
-    return res.ok;
-  } catch {
-    return false;
+    if (res.ok) return { ok: true, status: res.status };
+    let raw = "";
+    try {
+      const j = (await res.json()) as { message?: string };
+      raw = j?.message ?? "";
+    } catch {
+      raw = res.statusText;
+    }
+    return { ok: false, status: res.status, error: explainSend(res.status, raw) };
+  } catch (e) {
+    return { ok: false, error: `no se pudo conectar con Discord: ${(e as Error)?.message ?? String(e)}` };
   }
+}
+
+// Publica un mensaje en un canal (channelId; si no, el por defecto/env),
+// etiquetando de verdad (allowed_mentions) a usuarios/roles (o @everyone/@here).
+export async function sendClanMessage(
+  content: string,
+  opts: { users?: string[]; roles?: string[]; everyone?: boolean } = {},
+  channelId?: string | null,
+): Promise<boolean> {
+  return (await sendClanMessageDetailed(content, opts, channelId)).ok;
 }
 
 // Publica un mensaje rico: contenido (para menciones), embed y botones a la vez.
