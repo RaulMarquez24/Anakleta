@@ -52,6 +52,6 @@ export async function notifyPendingAttacks(): Promise<NotifyResult> {
   if (war.pending.length === 0) return { ok: false, error: "Ya han atacado todos." };
 
   const r = await sendPendingWarNotice(war);
-  if (!r.sent) return { ok: false, error: "No se pudo enviar (revisa el bot y el canal)." };
+  if (!r.sent) return { ok: false, error: r.error ?? "No se pudo enviar (revisa el bot y el canal)." };
   return { ok: true, pinged: r.pinged, unlinked: r.unlinked };
 }

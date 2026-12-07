@@ -16,7 +16,7 @@ function timeLeft(iso: string | null): string | null {
 // manual y por el recordatorio automático.
 export async function sendPendingWarNotice(
   war: WarView,
-): Promise<{ sent: boolean; pinged: number; unlinked: number }> {
+): Promise<{ sent: boolean; pinged: number; unlinked: number; error?: string }> {
   if (war.pending.length === 0) return { sent: false, pinged: 0, unlinked: 0 };
 
   const svc = createServerClient();
@@ -54,6 +54,19 @@ export async function sendPendingWarNotice(
     `¡A por ellos! 💪`;
 
   const channelId = await getDefaultChannelId();
+  if (!channelId) {
+    return {
+      sent: false,
+      pinged: 0,
+      unlinked: war.pending.length,
+      error: "No hay canal de avisos de guerra configurado (Discord → Ajustes → «Avisos de guerra»).",
+    };
+  }
   const sent = await sendClanMessage(content, { users: mentionIds }, channelId);
-  return { sent, pinged: mentionIds.length, unlinked: war.pending.length - mentionIds.length };
+  return {
+    sent,
+    pinged: mentionIds.length,
+    unlinked: war.pending.length - mentionIds.length,
+    error: sent ? undefined : "El bot no pudo publicar: revisa su token y que tenga permiso en ese canal.",
+  };
 }
