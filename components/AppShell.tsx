@@ -4,6 +4,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { BackButton } from "@/components/BackButton";
 import { HeaderSearch } from "@/components/HeaderSearch";
 import { PwaInstall } from "@/components/PwaInstall";
+import { UpdateBanner } from "@/components/UpdateBanner";
 import { WarAlertBubble } from "@/components/WarAlertBubble";
 import { getWarAlert } from "@/lib/war-history";
 import { recordAccess } from "@/lib/access-log";
@@ -31,6 +32,9 @@ export async function AppShell({
 
   return (
     <div className="min-h-full pb-20 sm:pb-0">
+      {/* Aviso de versión nueva (recargar) */}
+      <UpdateBanner />
+
       {/* Barra lateral (solo escritorio) */}
       <Sidebar email={email} />
 

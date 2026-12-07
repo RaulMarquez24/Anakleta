@@ -15,7 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { getMembersOverview } from "@/lib/dashboard";
-import { APP_VERSION, APP_REF } from "@/lib/version";
+import { APP_VERSION, BUILD_ID, APP_REF } from "@/lib/version";
 import { getMyPlayerTag } from "@/lib/profile";
 import { isLeaderEmail } from "@/lib/access-log";
 import { getCurrentUser } from "@/lib/supabase/current-user";
@@ -183,9 +183,10 @@ export default async function PerfilPage() {
         </button>
       </form>
 
-      {/* Versión de la app (cambia en cada despliegue) */}
+      {/* Versión de la app */}
       <p className="mt-6 text-center text-[11px] text-ink-soft">
-        Añakleta · versión <span className="font-mono text-ink">{APP_VERSION}</span>
+        Añakleta · versión <span className="font-mono text-ink">v{APP_VERSION}</span>
+        <span className="text-ink-soft/70"> ({BUILD_ID})</span>
         {APP_REF && APP_REF !== "main" ? ` · ${APP_REF}` : ""}
       </p>
       </div>
