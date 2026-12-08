@@ -79,12 +79,17 @@ export async function setMemberDiscord(
   tag: string,
   discordId: string,
   discordUsername: string,
-): Promise<{ ok: boolean }> {
+): Promise<{ ok: boolean; error?: string }> {
   const user = await getCurrentUser();
-  if (!user) return { ok: false };
+  if (!user) return { ok: false, error: "No autorizado." };
 
   const svc = createServerClient();
   const id = discordId.trim() || null;
+  // Un ID de Discord es un snowflake: 17-20 dígitos. Evita guardar basura que
+  // luego rompe los avisos (400 Invalid Form Body) al etiquetar.
+  if (id && !/^\d{17,20}$/.test(id)) {
+    return { ok: false, error: "El ID de Discord no es válido (debe ser el ID numérico)." };
+  }
   const { error } = await svc
     .from("members")
     .update({
@@ -94,7 +99,7 @@ export async function setMemberDiscord(
       discord_at: id ? new Date().toISOString() : null,
     })
     .eq("tag", tag);
-  return { ok: !error };
+  return { ok: !error, error: error?.message };
 }
 
 // Marca como revisada la vuelta de un miembro (quita el aviso de "ha vuelto").

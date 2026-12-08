@@ -156,8 +156,9 @@ export async function sendClanMessageDetailed(
         content,
         allowed_mentions: {
           parse: opts.everyone ? ["everyone"] : [],
-          users: (opts.users ?? []).slice(0, 100),
-          roles: (opts.roles ?? []).slice(0, 100),
+          // Deduplicado: Discord rechaza valores repetidos en allowed_mentions.
+          users: [...new Set(opts.users ?? [])].slice(0, 100),
+          roles: [...new Set(opts.roles ?? [])].slice(0, 100),
         },
       }),
     });
