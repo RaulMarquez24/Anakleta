@@ -33,10 +33,13 @@ export async function sendPendingWarNotice(
     if (id) discByTag.set(m.tag as string, id);
   }
 
+  // Solo IDs de Discord válidos (snowflake). Uno inválido hace que Discord
+  // rechace TODO el mensaje con 400 (Invalid Form Body).
+  const isSnowflake = (s: string) => /^\d{17,20}$/.test(s);
   const mentionIds: string[] = [];
   const lines = war.pending.map((p) => {
     const id = discByTag.get(p.tag);
-    if (id) {
+    if (id && isSnowflake(id)) {
       mentionIds.push(id);
       return `• <@${id}>`;
     }

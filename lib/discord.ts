@@ -164,8 +164,10 @@ export async function sendClanMessageDetailed(
     if (res.ok) return { ok: true, status: res.status };
     let raw = "";
     try {
-      const j = (await res.json()) as { message?: string };
+      const j = (await res.json()) as { message?: string; errors?: unknown };
       raw = j?.message ?? "";
+      // En un 400, el detalle útil está en `errors` (qué campo falla).
+      if (j?.errors && res.status === 400) raw += ` · ${JSON.stringify(j.errors).slice(0, 300)}`;
     } catch {
       raw = res.statusText;
     }
